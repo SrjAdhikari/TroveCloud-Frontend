@@ -1,7 +1,7 @@
 //* src/hooks/useFileUpload.ts
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 
 import toast from "@/lib/toast";
 import { MAX_FILE_SIZE_LABEL } from "@/lib/constants";
@@ -108,8 +108,13 @@ const confirmWithRetry = async (fileId: string, signal: AbortSignal) => {
 	}
 };
 
-const cancelPendingFile = (fileId: string) => {
-	cancelUpload(fileId).catch(() => undefined);
+// The server refunds the reserved space on cancel, so storage usage is only current once it settles.
+const cancelPendingFile = (fileId: string, queryClient: QueryClient) => {
+	cancelUpload(fileId)
+		.catch(() => undefined)
+		.finally(() =>
+			queryClient.invalidateQueries({ queryKey: ["storageUsage"] }),
+		);
 };
 
 const resolveUploadError = (step: UploadStep, error: unknown) => {
@@ -216,8 +221,7 @@ const useFileUpload = (dirId?: string) => {
 
 					// Space is reserved when the ticket is created, so free it here.
 					if (controller.signal.aborted) {
-						cancelPendingFile(fileId);
-						queryClient.invalidateQueries({ queryKey: ["storageUsage"] });
+						cancelPendingFile(fileId, queryClient);
 						return;
 					}
 
@@ -231,8 +235,7 @@ const useFileUpload = (dirId?: string) => {
 					});
 
 					if (controller.signal.aborted) {
-						cancelPendingFile(fileId);
-						queryClient.invalidateQueries({ queryKey: ["storageUsage"] });
+						cancelPendingFile(fileId, queryClient);
 						return;
 					}
 
@@ -246,9 +249,8 @@ const useFileUpload = (dirId?: string) => {
 
 					// The server may have saved the file before the cancel reached it.
 					if (controller.signal.aborted) {
-						cancelPendingFile(fileId);
+						cancelPendingFile(fileId, queryClient);
 						queryClient.invalidateQueries({ queryKey: ["directory"] });
-						queryClient.invalidateQueries({ queryKey: ["storageUsage"] });
 						return;
 					}
 
@@ -266,12 +268,13 @@ const useFileUpload = (dirId?: string) => {
 				} catch (error) {
 					abortControllers.current.delete(id);
 
-					if (step !== "mint" || controller.signal.aborted) {
+					// An aborted upload refreshes after its cancel settles instead.
+					if (step !== "mint" && !controller.signal.aborted) {
 						queryClient.invalidateQueries({ queryKey: ["storageUsage"] });
 					}
 
 					if (controller.signal.aborted) {
-						if (fileId) cancelPendingFile(fileId);
+						if (fileId) cancelPendingFile(fileId, queryClient);
 
 						// A confirm that was already sent may have saved the file anyway.
 						if (step === "confirm") {
