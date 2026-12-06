@@ -789,6 +789,45 @@ describe("useFileUpload — storage usage after a reservation", () => {
 		);
 	});
 
+	it("refreshes storage usage only once the cancel request settles", async () => {
+		const client = new QueryClient();
+		const invalidate = vi.spyOn(client, "invalidateQueries");
+
+		const put = deferred<void>();
+		const cancelled = deferred<Awaited<ReturnType<typeof cancelUpload>>>();
+		vi.mocked(createUploadTicket).mockResolvedValue(ticketFor("file-1"));
+		vi.mocked(uploadFileToR2).mockReturnValue(put.promise);
+		vi.mocked(cancelUpload).mockReturnValue(cancelled.promise);
+
+		const { result } = renderUpload(client);
+
+		await act(async () => {
+			result.current.upload(asFileList(makeFile("report.pdf")));
+		});
+
+		await act(async () => {
+			result.current.cancel(result.current.uploads[0].id);
+			put.reject(Object.assign(new Error("canceled"), { code: "ERR_CANCELED" }));
+			await Promise.resolve();
+		});
+
+		await waitFor(() => expect(cancelUpload).toHaveBeenCalledWith("file-1"));
+		// The server refunds the reservation on cancel; refetching earlier shows the old figure.
+		expect(invalidate).not.toHaveBeenCalledWith({ queryKey: ["storageUsage"] });
+
+		await act(async () => {
+			cancelled.resolve({
+				success: true,
+				message: "Upload cancelled successfully",
+				data: undefined,
+			});
+		});
+
+		await waitFor(() =>
+			expect(invalidate).toHaveBeenCalledWith({ queryKey: ["storageUsage"] }),
+		);
+	});
+
 	it("leaves storage usage alone when the mint itself fails", async () => {
 		const client = new QueryClient();
 		const invalidate = vi.spyOn(client, "invalidateQueries");
