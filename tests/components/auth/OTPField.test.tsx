@@ -1,6 +1,6 @@
 //* tests/components/auth/OTPField.test.tsx
 
-import { describe, it, expect, vi } from "vitest";
+import { afterAll, describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 
 import OTPField from "@/components/auth/OTPField";
@@ -21,6 +21,10 @@ const renderField = (errorMessage?: string) =>
 // input-otp renders one real <input> behind the six display slots; every
 // assertion below targets that input through the accessibility tree.
 const getInput = () => screen.getByRole("textbox", { name: LABEL });
+
+// input-otp schedules uncleared 0/10/50ms timers on mount that call setState.
+// Let them fire before jsdom is torn down, or React throws "window is not defined".
+afterAll(() => new Promise((resolve) => setTimeout(resolve, 100)));
 
 describe("OTPField — accessible name", () => {
 	it("names the underlying input with the label it was given", () => {
