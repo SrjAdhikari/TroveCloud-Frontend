@@ -54,6 +54,9 @@ For browser-visible changes:
 4. Use Playwright trace/report to investigate failures when needed.
 5. Report exactly what was verified and what evidence passed.
 
+- Playwright is configured: specs live in `e2e/`, run with `npm run test:e2e`, evidence via `npm run test:e2e:report`.
+- For changes to upload, storage, or other browser-visible flows, run the relevant spec and add or extend one when no spec covers the change.
+
 If Playwright is not installed or configured, do not install or introduce it automatically. Use the project's existing verification methods, and suggest Playwright only when browser-level testing would provide clear value.
 
 ## Project Boundaries
