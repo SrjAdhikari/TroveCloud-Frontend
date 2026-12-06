@@ -13,7 +13,9 @@ dist
 dist-ssr
 *.local
 
-# Test coverage output
+# Test output
+test-results
+playwright-report
 coverage
 
 # Environment variables
