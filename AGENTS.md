@@ -46,15 +46,15 @@
 
 ## Browser verification
 
-For browser-visible changes:
+Playwright is configured: specs live in `e2e/`, run with `npm run test:e2e`, evidence via `npm run test:e2e:report`.
 
-1. If Playwright is already configured, prefer relevant existing Playwright tests.
-2. Use meaningful assertions that verify the intended behavior.
-3. Capture screenshots when visual correctness materially matters.
-4. Use Playwright trace/report to investigate failures when needed.
+For any change that affects what users see or do in the browser (pages, components, or hooks behind them):
+
+1. Run `npm run test:e2e`.
+2. Add or extend a spec when the change alters a user flow (e.g. upload, storage, auth). Styling-only changes need no new spec.
+3. Use meaningful assertions that verify the intended behavior.
+4. Use the recorded video, screenshot, and trace to check what the browser did and to investigate failures.
 5. Report exactly what was verified and what evidence passed.
-
-If Playwright is not installed or configured, do not install or introduce it automatically. Use the project's existing verification methods, and suggest Playwright only when browser-level testing would provide clear value.
 
 ## Project Boundaries
 
