@@ -8,10 +8,13 @@ export default defineConfig({
 	fullyParallel: true,
 	forbidOnly: !!process.env.CI,
 	retries: process.env.CI ? 2 : 0,
-	reporter: "list",
+	reporter: [["list"], ["html", { open: "never" }]],
+	// Every run keeps proof of what the browser did. Switch to "retain-on-failure" once the suite grows.
 	use: {
 		baseURL: "http://localhost:5173",
-		trace: "retain-on-failure",
+		trace: "on",
+		video: "on",
+		screenshot: "on",
 	},
 	projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
 	webServer: {
