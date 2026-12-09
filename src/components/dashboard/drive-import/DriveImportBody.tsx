@@ -21,6 +21,7 @@ const FAILURE_REASON_LABELS: Record<string, string> = {
 		"Files must be under 100 MB, and the total under 200 MB per import.",
 	INVALID_DRIVE_TOKEN:
 		"Your Google Drive session expired. Please reconnect and try again.",
+	STORAGE_LIMIT_EXCEEDED: "This file is too big for your remaining storage.",
 	DRIVE_IMPORT_FAILED: "Something went wrong. Please try again.",
 };
 

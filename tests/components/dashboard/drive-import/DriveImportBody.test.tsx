@@ -84,6 +84,19 @@ describe("DriveImportBody — failure reason copy", () => {
 		expect(screen.queryByText(/500 MB/)).toBeNull();
 	});
 
+	it("shows the quota reason on each over-quota item in a partial import", () => {
+		renderResult(["STORAGE_LIMIT_EXCEEDED", "STORAGE_LIMIT_EXCEEDED"], {
+			importedCount: 1,
+		});
+
+		expect(screen.getByText("imported-1.pdf")).toBeInTheDocument();
+		expect(screen.getByText("report-1.pdf")).toBeInTheDocument();
+		expect(screen.getByText("report-2.pdf")).toBeInTheDocument();
+		expect(
+			screen.getAllByText("This file is too big for your remaining storage."),
+		).toHaveLength(2);
+		expect(screen.queryByText(/This item couldn't be imported/)).toBeNull();
+	});
 });
 
 describe("DriveImportBody — failed item naming", () => {
